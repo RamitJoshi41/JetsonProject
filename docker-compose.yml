@@ -1,0 +1,38 @@
+version: "2.3"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# docker-compose.yml  –  Hall Monitor on Jetson Nano
+#
+# Run with:
+#   docker-compose up --build
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+  hall_monitor:
+    build: .
+    image: hall_monitor:jetson
+
+    # ── GPU / runtime ────────────────────────────────────────────────────────
+    runtime: nvidia          # requires nvidia-container-runtime on host
+
+    # ── Camera access ────────────────────────────────────────────────────────
+    devices:
+      - /dev/video0:/dev/video0     # USB camera
+      # Uncomment for CSI (Raspberry Pi style) camera:
+      # - /dev/video1:/dev/video1
+
+    # ── Display (X11 forwarding for headless or local display) ───────────────
+    environment:
+      - DISPLAY=${DISPLAY:-:0}
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw   # X11 socket
+      - ./models:/app/models               # persist downloaded models
+
+    # ── Networking & privileges ──────────────────────────────────────────────
+    network_mode: host
+    privileged: true           # needed for camera + GPIO on Jetson
+
+    restart: unless-stopped
